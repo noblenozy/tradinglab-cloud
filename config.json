@@ -1,0 +1,9 @@
+{
+  "horizons_min": [15, 30, 60],
+  "fee_pct_per_side": 0.1,
+  "cooldown_min": 30,
+  "max_alerts_per_run": 4,
+  "crypto": ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "AVAX", "LINK", "DOT", "LTC", "BCH", "SUI", "NEAR", "APT",
+             "UNI", "AAVE", "ATOM", "ARB", "OP", "INJ", "PEPE", "SHIB", "HBAR", "XLM"],
+  "stocks": ["AAPL", "MSFT", "NVDA", "SPY", "QQQ", "TSLA", "AMZN", "META", "GOOGL"]
+}

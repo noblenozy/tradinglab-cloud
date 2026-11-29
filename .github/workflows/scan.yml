@@ -1,0 +1,30 @@
+name: TradingLab cloud alerts
+on:
+  schedule:
+    - cron: "*/10 * * * *"     # every 10 minutes (GitHub may delay runs by a few minutes)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: tradinglab-scan
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan markets and send phone alerts
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python scanner.py
+      - name: Save state (alert cooldowns + track record)
+        run: |
+          git config user.name "tradinglab-bot"
+          git config user.email "tradinglab-bot@users.noreply.github.com"
+          git add state.json
+          git commit -m "scan state" -q || exit 0
+          git pull --rebase -q && git push -q
