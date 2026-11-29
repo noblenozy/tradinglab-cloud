@@ -156,15 +156,17 @@ def main():
             continue
         side = "BUY" if a["dir"] > 0 else "SELL"
         label = f"{sym}/USD" if kind == "crypto" else sym
-        click = (f"https://www.tradingview.com/chart/?symbol=COINBASE:{sym}USD" if kind == "crypto"
-                 else f"https://www.tradingview.com/chart/?symbol={sym}")
+        name = CFG.get("names", {}).get(sym, sym)
+        tv = f"COINBASE:{sym}USD" if kind == "crypto" else sym
+        click = f"https://www.tradingview.com/chart/?symbol={tv}"
         msg = (f"Now {fmt(a['price'])} → take profit {fmt(a['target'])} · stop {fmt(a['stop'])} "
                f"({a['tgt'] * 100:.2f}% each way). Exit after {h} min anyway.\n"
                f"Strength {a['strength']:.0%}." + (f" Also agrees on {', '.join(str(x) + 'm' for x in sorted(also))}." if also else "") +
                (" Volatile right now." if a["hot"] else "") + "\n" + record(h) +
-               ("\nSELL = sell if you hold it." if side == "SELL" else "") + "\nExperimental short-term signal, not advice.")
+               ("\nSELL = sell if you hold it." if side == "SELL" else "") +
+               f"\nTradingView symbol: {tv}. Tap to open the chart.\nExperimental short-term signal, not advice.")
         try:
-            send(f"⚡ {side} {label} now · next {h} min", msg, 4, ["zap", "chart_with_upwards_trend" if side == "BUY" else "chart_with_downwards_trend"], click)
+            send(f"⚡ {side} {name} ({label}) now · next {h} min", msg, 4, ["zap", "chart_with_upwards_trend" if side == "BUY" else "chart_with_downwards_trend"], click)
             st["last_alert"][k] = {"t": now, "dir": a["dir"]}; sent += 1
         except Exception as e:
             print("  ! ntfy failed:", e)
