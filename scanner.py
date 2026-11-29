@@ -94,9 +94,9 @@ def send(title, message, priority, tags, click):
     if not TOPIC:
         print("  (no NTFY_TOPIC secret set; would send:)", title); return
     app = "https://www.tradingview.com/chart/"   # TradingView's app opens for chart links without a symbol
-    body = json.dumps({"topic": TOPIC, "title": title, "message": message, "priority": priority, "tags": tags, "click": app,
-                       "actions": [{"action": "view", "label": "📱 Open TradingView app", "url": app},
-                                   {"action": "view", "label": "🌐 Chart in browser", "url": click}]}).encode()
+    body = json.dumps({"topic": TOPIC, "title": title, "message": message, "priority": priority, "tags": tags, "click": click,
+                       "actions": [{"action": "view", "label": "📈 Open this chart", "url": click},
+                                   {"action": "view", "label": "📱 TradingView app", "url": app}]}).encode()
     req = urllib.request.Request("https://ntfy.sh", data=body, headers={"Content-Type": "application/json"}, method="POST")
     urllib.request.urlopen(req, timeout=15).read()
     print("  📱", title)
@@ -167,7 +167,7 @@ def main():
                f"Strength {a['strength']:.0%}." + (f" Also agrees on {', '.join(str(x) + 'm' for x in sorted(also))}." if also else "") +
                (" Volatile right now." if a["hot"] else "") + "\n" + record(h) +
                ("\nSELL = sell if you hold it." if side == "SELL" else "") +
-               f"\nTradingView symbol: {tv}. Tap to open the TradingView app and search it, or use 'Chart in browser'.\nExperimental short-term signal, not advice.")
+               f"\nTradingView symbol: {tv}. Tap to open this chart.\nExperimental short-term signal, not advice.")
         try:
             send(f"⚡ {side} {name} ({label}) now · next {h} min", msg, 4, ["zap", "chart_with_upwards_trend" if side == "BUY" else "chart_with_downwards_trend"], click)
             st["last_alert"][k] = {"t": now, "dir": a["dir"]}; sent += 1
