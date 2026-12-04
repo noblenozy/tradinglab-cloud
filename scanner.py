@@ -148,14 +148,27 @@ def main():
         elif c[4]["dir"] == best[k][0][4]["dir"]:
             best[k][1].append(c[3])
     sent = 0
+    # LIMITS (his request 2026-12-04: fewer buy/sell pings): only 30/60-min signals, 1 per run, the same market at
+    # most once per cooldown (any timeframe/direction), a daily cap, and nothing overnight (UK time).
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    if st.get("day") != day:
+        st["day"], st["sent_today"] = day, 0
+    try:
+        from zoneinfo import ZoneInfo
+        uk_hour = __import__("datetime").datetime.now(ZoneInfo("Europe/London")).hour
+    except Exception:
+        uk_hour = time.gmtime().tm_hour
+    q0, q1 = CFG.get("quiet_hours_uk", [23, 7])
+    quiet = uk_hour >= q0 or uk_hour < q1
+    alert_h = set(CFG.get("alert_horizons_min", CFG["horizons_min"]))
+    best = {k: v for k, v in best.items() if v[0][3] in alert_h}
     for (strength, kind, sym, h, a), also in sorted(best.values(), key=lambda x: -x[0][0]):
-        if sent >= CFG["max_alerts_per_run"]:
+        if quiet or sent >= CFG["max_alerts_per_run"] or st["sent_today"] >= CFG.get("max_alerts_per_day", 99):
             break
         k = f"{kind}:{sym}:{h}"
-        last = st["last_alert"].get(k)
-        if last and now - last["t"] < CFG["cooldown_min"] * 60000 and last["dir"] == a["dir"]:
-            continue
-        if last and now - last["t"] < 10 * 60000:
+        mk = f"{kind}:{sym}"
+        last = st["last_alert"].get(mk)
+        if last and now - last["t"] < CFG["cooldown_min"] * 60000:
             continue
         side = "BUY" if a["dir"] > 0 else "SELL"
         label = f"{sym}/USD" if kind == "crypto" else sym
@@ -170,7 +183,7 @@ def main():
                f"\nTradingView symbol: {tv}. Tap to open this chart.\nExperimental short-term signal, not advice.")
         try:
             send(f"⚡ {side} {name} ({label}) now · next {h} min", msg, 4, ["zap", "chart_with_upwards_trend" if side == "BUY" else "chart_with_downwards_trend"], click)
-            st["last_alert"][k] = {"t": now, "dir": a["dir"]}; sent += 1
+            st["last_alert"][k] = st["last_alert"][mk] = {"t": now, "dir": a["dir"]}; sent += 1; st["sent_today"] += 1
         except Exception as e:
             print("  ! ntfy failed:", e)
     st["last_run"] = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())

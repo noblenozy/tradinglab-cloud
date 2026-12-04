@@ -5,8 +5,8 @@
     60
   ],
   "fee_pct_per_side": 0.1,
-  "cooldown_min": 30,
-  "max_alerts_per_run": 4,
+  "cooldown_min": 180,
+  "max_alerts_per_run": 1,
   "crypto": [
     "BTC",
     "ETH",
@@ -80,5 +80,14 @@
     "AMZN": "Amazon",
     "META": "Meta Platforms",
     "GOOGL": "Alphabet (Google)"
-  }
+  },
+  "max_alerts_per_day": 8,
+  "alert_horizons_min": [
+    30,
+    60
+  ],
+  "quiet_hours_uk": [
+    23,
+    7
+  ]
 }
