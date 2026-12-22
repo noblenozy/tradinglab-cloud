@@ -120,9 +120,14 @@ def main():
         # score earlier forecasts for this market
         for f in st["forecasts"]:
             if f["key"] == key and "pnl" not in f:
-                after = next((x for x in cs if x["t"] >= f["t0"] + f["h"] * 60000), None)
-                if after:
+                due = f["t0"] + f["h"] * 60000
+                after = next((x for x in cs if x["t"] >= due), None)
+                # 2026-12-17 fix: only score with a price from (about) the right time. After a long gap between runs the
+                # first candle can be hours late; that would score a 15-min call with a much later price.
+                if after and after["t"] - due <= max(5, f["h"] * 0.25) * 60000:
                     f["pnl"] = f["dir"] * (after["c"] / f["p0"] - 1) - 2 * fee / 100
+                elif after or (cs and cs[0]["t"] > due):
+                    f["pnl"], f["expired"] = None, True         # missed: not scored, not counted
         for h in CFG["horizons_min"]:
             a = analyse(cs, h, fee)
             if a["stale"] or not a["dir"]:
@@ -132,7 +137,7 @@ def main():
     st["forecasts"] = [f for f in st["forecasts"] if now - f["t0"] < 30 * 86400000][-5000:]
 
     def record(h):
-        done = [f for f in st["forecasts"] if f["h"] == h and "pnl" in f]
+        done = [f for f in st["forecasts"] if f["h"] == h and f.get("pnl") is not None]
         if len(done) < 10:
             return f"Track record ({h}m): building ({len(done)} scored so far)."
         w = sum(f["pnl"] > 0 for f in done) / len(done); avg = mean([f["pnl"] for f in done])
